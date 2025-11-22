@@ -7,6 +7,13 @@ const output = document.getElementById("output");
 const timeline = document.getElementById("timeline");
 const statusText = document.getElementById("status");
 
+const colorMap = {
+    web_search: "#34d399",
+    github_trending: "#22d3ee",
+    hf_llm_prompt: "#fbbf24",
+    hf_llm_response: "#e879f9",
+};
+
 btn.onclick = async () => {
     const target = document.getElementById("target").value.trim();
     if (!target) return;
@@ -50,10 +57,13 @@ btn.onclick = async () => {
                         stepCount++;
                         const card = document.createElement("div");
                         card.className = "bg-white/5 border border-white/10 rounded-lg p-4 mb-3 backdrop-blur step-card animate-pop";
+                        const color = colorMap[event.name] || "#a5b4fc";
+                        card.style.borderColor = `${color}66`;
+                        card.style.boxShadow = `0 10px 30px -12px ${color}88`;
                         card.innerHTML = `
                             <div class="flex items-center justify-between">
-                                <div class="text-sm uppercase tracking-[0.2em] text-emerald-200">${event.name || "step"}</div>
-                                <div class="text-xs text-emerald-300">#${stepCount}</div>
+                                <div class="text-sm uppercase tracking-[0.2em]" style="color:${color}">${event.name || "step"}</div>
+                                <div class="text-xs" style="color:${color}">#${stepCount}</div>
                             </div>
                             <pre class="mt-2 text-sm text-emerald-50 whitespace-pre-wrap leading-relaxed">${event.detail || ""}</pre>
                         `;

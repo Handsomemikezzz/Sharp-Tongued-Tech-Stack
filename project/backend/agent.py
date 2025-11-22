@@ -1,4 +1,5 @@
 from backend.tools.search_tool import get_search_tool
+from backend.tools.github_tool import fetch_github_top_repos
 from backend.tools.hf_api import call_hf_api
 
 
@@ -19,48 +20,59 @@ class SimpleAgent:
         """
         生成器模式：逐步 yield 中间步骤和最终结果。
         """
-        # 1) 搜索
+        steps_common = {"type": "step"}
+
+        # 1) DuckDuckGo 搜索
         search_query = f"请获取关于 {target} 的最新信息，用于吐槽点评"
         try:
             evidence = self.search.run(search_query)
         except Exception as exc:  # noqa: BLE001
             evidence = f"ERROR: DuckDuckGo 搜索失败：{exc}"
-        
-        yield {"type": "step", "name": "web_search", "detail": evidence}
+        yield {**steps_common, "name": "web_search", "detail": evidence}
 
-        # 2) 组装 prompt
+        # 2) GitHub 热门仓库补充素材
+        github_refs = fetch_github_top_repos(target, limit=3)
+        yield {**steps_common, "name": "github_trending", "detail": github_refs}
+
+        # 3) 组装 prompt
         user_content = (
             f"检索参考：\n{evidence}\n\n"
+            f"GitHub 热点：\n{github_refs}\n\n"
             f"请对 {target} 做出 2-4 句毒舌技术点评，需引用检索要点，夸张、有梗。"
         )
-        # messages 用于后续可能的对话历史扩展，这里主要用于展示
-        yield {"type": "step", "name": "hf_llm_prompt", "detail": user_content}
+        yield {**steps_common, "name": "hf_llm_prompt", "detail": user_content}
 
         messages = [
             {"role": "system", "content": self.system_prompt},
             {"role": "user", "content": user_content},
         ]
 
-        # 3) 调用 HF
+        # 4) 调用 HF
         try:
             roast = call_hf_api(messages)
-            yield {"type": "step", "name": "hf_llm_response", "detail": roast}
+            yield {**steps_common, "name": "hf_llm_response", "detail": roast}
             yield {"type": "result", "content": roast}
-        except Exception as e:
-            yield {"type": "error", "message": str(e)}
+        except Exception as exc:  # noqa: BLE001
+            yield {"type": "error", "message": str(exc)}
 
     def run(self, target: str) -> dict:
         """
-        保留旧方法以兼容（如果需要），或者直接废弃。
-        这里简单包装 run_stream 以保持同步调用接口（如果还有其他地方用的话）。
+        同步封装：收集步骤 + 最终结果，返回给前端。
         """
         steps = []
         roast = ""
+        errors = []
         for event in self.run_stream(target):
             if event["type"] == "step":
-                steps.append(event)
+                steps.append({"name": event.get("name"), "detail": event.get("detail")})
             elif event["type"] == "result":
-                roast = event["content"]
+                roast = event.get("content", "")
+            elif event["type"] == "error":
+                errors.append(event.get("message"))
+
+        if errors and not roast:
+            roast = " / ".join(errors)
+
         return {"roast": roast, "steps": steps}
 
 
