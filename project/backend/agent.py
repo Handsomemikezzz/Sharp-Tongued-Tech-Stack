@@ -1,5 +1,6 @@
 from backend.tools.search_tool import get_search_tool
 from backend.tools.github_tool import fetch_github_top_repos
+from backend.tools.tts_tool import text_to_speech
 from backend.tools.hf_api import call_hf_api
 
 
@@ -16,7 +17,7 @@ class SimpleAgent:
 - 风格夸张、有比喻、有梗
 """
 
-    def run_stream(self, target: str):
+    def run_stream(self, target: str, speak: bool = False):
         """
         生成器模式：逐步 yield 中间步骤和最终结果。
         """
@@ -51,29 +52,62 @@ class SimpleAgent:
         try:
             roast = call_hf_api(messages)
             yield {**steps_common, "name": "hf_llm_response", "detail": roast}
-            yield {"type": "result", "content": roast}
         except Exception as exc:  # noqa: BLE001
+            roast = ""
             yield {"type": "error", "message": str(exc)}
 
-    def run(self, target: str) -> dict:
+        # 5) 语音合成（若用户勾选）
+        tts_payload = None
+        tts_msg = ""
+        if speak:
+            if roast:
+                tts_payload, tts_err = text_to_speech(roast)
+                if tts_err:
+                    tts_msg = tts_err
+                else:
+                    size = len(tts_payload.get("audio_base64", "")) // 4
+                    tts_msg = f"语音生成成功（base64≈{size}B）。"
+            else:
+                tts_msg = "WARN: 无可用文本，跳过语音合成。"
+            yield {**steps_common, "name": "tts_audio", "detail": tts_msg}
+        else:
+            yield {**steps_common, "name": "tts_audio", "detail": "未勾选语音，跳过生成。"}
+
+        yield {
+            "type": "result",
+            "content": roast,
+            "audio_base64": (tts_payload or {}).get("audio_base64"),
+            "audio_mime": (tts_payload or {}).get("mime"),
+        }
+
+    def run(self, target: str, speak: bool = False) -> dict:
         """
         同步封装：收集步骤 + 最终结果，返回给前端。
         """
         steps = []
         roast = ""
+        audio_base64 = None
+        audio_mime = None
         errors = []
-        for event in self.run_stream(target):
+        for event in self.run_stream(target, speak=speak):
             if event["type"] == "step":
                 steps.append({"name": event.get("name"), "detail": event.get("detail")})
             elif event["type"] == "result":
                 roast = event.get("content", "")
+                audio_base64 = event.get("audio_base64")
+                audio_mime = event.get("audio_mime")
             elif event["type"] == "error":
                 errors.append(event.get("message"))
 
         if errors and not roast:
             roast = " / ".join(errors)
 
-        return {"roast": roast, "steps": steps}
+        return {
+            "roast": roast,
+            "steps": steps,
+            "audio_base64": audio_base64,
+            "audio_mime": audio_mime,
+        }
 
 
 def create_agent():

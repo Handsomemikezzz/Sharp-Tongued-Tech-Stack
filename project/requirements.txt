@@ -1,5 +1,7 @@
+# 根级 requirements.txt，确保 Vercel 安装依赖
 fastapi
 uvicorn
+mangum
 langchain
 langchain-community
 duckduckgo-search

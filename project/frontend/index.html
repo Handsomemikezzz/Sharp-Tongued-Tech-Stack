@@ -49,6 +49,10 @@
                     <div class="flex items-center gap-2 text-sm text-emerald-200">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                         <span id="status">待命中</span>
+                        <label class="flex items-center gap-2 text-xs text-slate-200 ml-auto">
+                            <input id="speak" type="checkbox" class="accent-emerald-400 scale-110">
+                            生成语音
+                        </label>
                     </div>
                 </div>
             </div>
@@ -68,6 +72,15 @@
                 <div class="bg-slate-900/50 border border-white/10 rounded-xl p-4 min-h-[160px]">
                     <div id="output" class="whitespace-pre-wrap leading-relaxed text-lg text-white"></div>
                 </div>
+
+                <div class="mt-4 flex items-center gap-3">
+                    <button id="play"
+                            class="px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-sm text-white/90 hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed">
+                        播放语音
+                    </button>
+                    <span id="audioStatus" class="text-xs text-slate-300">语音未就绪</span>
+                </div>
+                <audio id="audio" class="hidden"></audio>
 
                 <div class="mt-5">
                     <div class="text-sm text-slate-300 mb-2">中间链路</div>
