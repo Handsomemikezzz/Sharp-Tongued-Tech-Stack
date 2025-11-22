@@ -1,0 +1,45 @@
+.floating-bg {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.15), transparent 30%),
+                radial-gradient(circle at 80% 10%, rgba(59, 130, 246, 0.18), transparent 30%),
+                radial-gradient(circle at 50% 80%, rgba(236, 72, 153, 0.12), transparent 25%),
+                linear-gradient(120deg, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.7));
+    filter: blur(32px);
+    z-index: 0;
+}
+
+.floating-lines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.03),
+        rgba(255, 255, 255, 0.03) 1px,
+        transparent 1px,
+        transparent 120px
+    );
+    z-index: 1;
+    pointer-events: none;
+}
+
+.glass-card {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(20px);
+    border-radius: 18px;
+}
+
+.step-card {
+    animation: pop 0.4s ease;
+}
+
+@keyframes pop {
+    from {
+        transform: translateY(10px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
