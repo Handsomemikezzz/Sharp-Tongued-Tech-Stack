@@ -28,25 +28,62 @@ btn.onclick = async () => {
             throw new Error(`后端返回错误：${res.status}`);
         }
 
-        const data = await res.json();
-        output.innerText = data.roast || "没有收到吐槽内容，检查日志。";
-        statusText.innerText = "已生成";
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let stepCount = 0;
 
-        if (Array.isArray(data.steps)) {
-            data.steps.forEach((step, idx) => {
-                const card = document.createElement("div");
-                card.className =
-                    "bg-white/5 border border-white/10 rounded-lg p-4 mb-3 backdrop-blur step-card animate-pop";
-                card.innerHTML = `
-                    <div class="flex items-center justify-between">
-                        <div class="text-sm uppercase tracking-[0.2em] text-emerald-200">${step.name || "step"}</div>
-                        <div class="text-xs text-emerald-300">#${idx + 1}</div>
-                    </div>
-                    <pre class="mt-2 text-sm text-emerald-50 whitespace-pre-wrap leading-relaxed">${step.detail || ""}</pre>
-                `;
-                timeline.appendChild(card);
-            });
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop(); // 保留最后一个可能不完整的行
+
+            for (const line of lines) {
+                if (!line.trim()) continue;
+                try {
+                    const event = JSON.parse(line);
+                    
+                    if (event.type === "step") {
+                        stepCount++;
+                        const card = document.createElement("div");
+                        card.className = "bg-white/5 border border-white/10 rounded-lg p-4 mb-3 backdrop-blur step-card animate-pop";
+                        card.innerHTML = `
+                            <div class="flex items-center justify-between">
+                                <div class="text-sm uppercase tracking-[0.2em] text-emerald-200">${event.name || "step"}</div>
+                                <div class="text-xs text-emerald-300">#${stepCount}</div>
+                            </div>
+                            <pre class="mt-2 text-sm text-emerald-50 whitespace-pre-wrap leading-relaxed">${event.detail || ""}</pre>
+                        `;
+                        timeline.appendChild(card);
+                        // 自动滚动到底部
+                        timeline.scrollTop = timeline.scrollHeight;
+                    } else if (event.type === "result") {
+                        output.innerText = event.content;
+                        statusText.innerText = "已生成";
+                    } else if (event.type === "error") {
+                        statusText.innerText = "发生错误";
+                        output.innerText += `\n[Error] ${event.message}`;
+                    }
+                } catch (e) {
+                    console.warn("JSON parse error:", e, line);
+                }
+            }
         }
+        
+        // 处理缓冲区剩余内容（如果有）
+        if (buffer.trim()) {
+             try {
+                const event = JSON.parse(buffer);
+                 if (event.type === "result") {
+                    output.innerText = event.content;
+                    statusText.innerText = "已生成";
+                 }
+             } catch (e) {}
+        }
+
     } catch (err) {
         output.innerText = "出错了：" + err.message;
         statusText.innerText = "失败";
