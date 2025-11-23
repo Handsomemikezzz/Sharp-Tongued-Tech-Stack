@@ -51,9 +51,13 @@ project/
 │   ├── index.html       # 主页面
 │   ├── app.js           # 前端逻辑
 │   └── styles.css       # 样式文件
-├── models/              # 模型目录（CosyVoice2）
+├── api/                 # Vercel 部署入口
+│   └── index.py         # Serverless 函数适配器
+├── models/              # 模型目录（CosyVoice2，不包含在 Git 中）
 ├── tests/               # 测试文件
 ├── requirements.txt     # Python 依赖
+├── .env.example         # 环境变量模板（复制为 .env 并填入你的 Token）
+├── vercel.json          # Vercel 部署配置
 └── README.md            # 项目说明
 ```
 
@@ -79,14 +83,26 @@ pip install cosyvoice
 
 ### 3. 配置环境变量
 
-在项目根目录创建 `.env` 文件：
+**重要**：必须配置 HuggingFace API Token 才能使用本项目。
 
-```env
-HF_TOKEN=your_huggingface_token_here
-COSYVOICE_MODEL_DIR=models/CosyVoice2
-```
+1. 获取 HuggingFace Token：
+   - 访问 https://huggingface.co/settings/tokens
+   - 创建新的 Access Token（需要 Read 权限）
 
-- `HF_TOKEN`：HuggingFace API Token（必需）
+2. 在 `project` 目录下创建 `.env` 文件：
+   ```bash
+   cd project
+   cp .env.example .env
+   ```
+
+3. 编辑 `.env` 文件，将 `your_huggingface_token_here` 替换为你的实际 Token：
+   ```env
+   HF_TOKEN=你的实际_token_在这里
+   COSYVOICE_MODEL_DIR=models/CosyVoice2
+   ```
+
+**环境变量说明**：
+- `HF_TOKEN`：HuggingFace API Token（**必需**，否则无法生成点评）
 - `COSYVOICE_MODEL_DIR`：CosyVoice2 模型目录路径（可选，默认 `models/CosyVoice2`）
 
 ### 4. 下载 CosyVoice2 模型
@@ -166,9 +182,11 @@ uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 
 ### HuggingFace API
 
-- 需要有效的 HuggingFace API Token
+- **必须配置有效的 HuggingFace API Token**（在 `.env` 文件中设置 `HF_TOKEN`）
+- 获取 Token：https://huggingface.co/settings/tokens
 - 使用 `Qwen/Qwen2.5-Coder-32B-Instruct` 模型
 - 建议设置合理的 API 调用频率限制
+- 如果未配置 Token，系统会返回错误提示
 
 ### 其他
 
