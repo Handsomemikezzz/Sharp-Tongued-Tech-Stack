@@ -23,7 +23,7 @@ class RoastRequest(BaseModel):
     speak: bool = False
 
 
-@app.post("/roast")
+@app.post("/api/roast")
 async def roast(req: RoastRequest):
     async def event_generator():
         # run_stream 是同步生成器，但在 FastAPI 中可以通过 yield 逐步输出

@@ -10,3 +10,12 @@ requests
 python-dotenv
 jinja2
 python-multipart
+# MeloTTS dependencies
+# 注意: MeloTTS 最好通过 git 安装: pip install git+https://github.com/myshell-ai/MeloTTS.git
+# 注意: 如果只使用中文，不需要安装 MeCab（MeCab 仅用于日语/韩语）
+torch
+torchaudio
+soundfile
+librosa
+numpy
+unidic-lite
